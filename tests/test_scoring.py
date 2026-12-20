@@ -34,7 +34,7 @@ from backend.recommendations import (
     rank_regions,
 )
 
-DEMO_DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "regions.json"
+DEMO_DATA_PATH = Path(__file__).resolve().parent / "fixtures" / "decision_engine_regions.json"
 
 
 class TestBloomScoring(unittest.TestCase):

@@ -1,5 +1,5 @@
 """
-HiveWindow – Smart Migration Planning for Beekeepers
+HiveWindow - Smart Migration Planning for Beekeepers
 Main Streamlit application entry point.
 
 Coordinates:
@@ -20,6 +20,7 @@ from typing import Any, Mapping, Sequence
 
 import streamlit as st
 
+from backend.recommendations import rank_regions
 from backend.foraging import (
     DEFAULT_THRESHOLDS,
     FORAGING_DISCLAIMER,
@@ -47,8 +48,8 @@ REGIONS_DATA_PATH = Path(
 WEATHER_CACHE_TTL_SECONDS = int(os.getenv("HIVEWINDOW_WEATHER_CACHE_TTL", "1800"))
 
 st.set_page_config(
-    page_title="HiveWindow – Smart Migration Planning",
-    page_icon="🐝",
+    page_title="HiveWindow - Smart Migration Planning",
+    page_icon="\U0001F41D",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -168,13 +169,13 @@ def get_weather_for_region(
 # ---------------------------------------------------------------------------
 # Teammate Integration Boundary (Aishwarya's Backend Modules)
 # ---------------------------------------------------------------------------
-# When Aishwarya's modules (`backend/bloom.py`, `backend/migration_score.py`,
-# `backend/recommendations.py`) are finalized, wire them inside the two
-# adapter functions below WITHOUT inventing rigid signatures beforehand:
+# Aishwarya's decision-engine modules are integrated below.
+# Bloom and distance currently use sample data from regions.json.
+# Overall ranking uses the integrated rule-based decision engine.
 #
 #   1. `enrich_bloom_and_distance(records)`
 #        Expected output per record:
-#          - `bloom_score` (0–100 numeric or None)
+#          - `bloom_score` (0â€“100 numeric or None)
 #          - `distance_km` (numeric km or None)
 #
 #   2. `run_decision_engine(records)`
@@ -189,12 +190,12 @@ def get_weather_for_region(
 #              "distance_km": float | None,
 #          }
 #        Expected output per record (adds):
-#          - `total_score` (0–100 numeric or None)
+#          - `total_score` (0â€“100 numeric or None)
 #          - `rank` (1-based integer or None)
 #          - `recommendation` (human-readable explanation string)
 #
-# Return `(enriched_records, is_mock_scoring)` where `is_mock_scoring=False`
-# once the real backend modules are plugged in.
+# Return `(ranked_records, is_mock_scoring)`; the real ranking engine
+# is integrated, while bloom and distance inputs remain sample data.
 # ---------------------------------------------------------------------------
 
 
@@ -211,107 +212,29 @@ def enrich_bloom_and_distance(
     return records, True  # True => using sample bloom/distance data
 
 
-def _mock_decision_engine_preview(
-    combined_records: Sequence[Mapping[str, Any]],
-) -> list[dict[str, Any]]:
-    """
-    TEMPORARY MOCK PREVIEW — NOT Aishwarya's final migration scoring model.
-
-    Produces placeholder ``total_score``, ``rank``, and ``recommendation``
-    fields purely so the frontend can be demonstrated end-to-end before
-    integration. All UI screens prominently label these values as Mock Preview.
-    """
-    if not combined_records:
-        return []
-
-    distances = [
-        float(r["distance_km"])
-        for r in combined_records
-        if r.get("distance_km") is not None
-    ]
-    max_dist = max(distances) if distances else 1.0
-    min_dist = min(distances) if distances else 0.0
-
-    scored: list[dict[str, Any]] = []
-    for rec in combined_records:
-        item = dict(rec)
-        bloom = item.get("bloom_score")
-        weather = item.get("weather_score")
-        distance = item.get("distance_km")
-
-        # Convert distance to an illustrative 0–100 proximity preview score.
-        if distance is None:
-            dist_preview = None
-        elif max_dist == min_dist:
-            dist_preview = 100.0
-        else:
-            dist_preview = round(
-                100.0 - ((float(distance) - min_dist) / (max_dist - min_dist)) * 60.0,
-                1,
-            )
-
-        # Transparent placeholder weighted average over available components.
-        parts: list[tuple[str, float, float]] = []
-        if bloom is not None:
-            parts.append(("bloom", float(bloom), 0.45))
-        if weather is not None:
-            parts.append(("weather", float(weather), 0.35))
-        if dist_preview is not None:
-            parts.append(("proximity", dist_preview, 0.20))
-
-        if parts:
-            weight_sum = sum(w for _, _, w in parts)
-            total = round(sum(val * w for _, val, w in parts) / weight_sum, 1)
-            item["total_score"] = total
-        else:
-            item["total_score"] = None
-
-        scored.append(item)
-
-    # Sort descending by preview total_score to assign placeholder ranks.
-    scored.sort(
-        key=lambda r: (r["total_score"] is None, -(r["total_score"] or 0.0))
-    )
-
-    for rank_idx, item in enumerate(scored, start=1):
-        if item["total_score"] is None:
-            item["rank"] = None
-            item["recommendation"] = (
-                "Insufficient data to generate even a preview ranking."
-            )
-            continue
-
-        item["rank"] = rank_idx
-        weather_note = (
-            f"live weather suitability of {item['weather_score']:.1f}/100 "
-            f"({item['foraging_hours']:.1f} est. suitable h/day)"
-            if item.get("weather_score") is not None and item.get("foraging_hours") is not None
-            else "unavailable live weather data (excluded from preview weights)"
-        )
-        item["recommendation"] = (
-            f"[Mock preview] Ranked #{rank_idx} based on sample bloom score "
-            f"({item.get('bloom_score', 'N/A')}/100), {weather_note}, and sample "
-            f"travel distance ({item.get('distance_km', 'N/A')} km). "
-            "Final recommendation will come from Aishwarya's decision engine."
-        )
-
-    return scored
-
-
 def run_decision_engine(
     combined_records: Sequence[Mapping[str, Any]],
 ) -> tuple[list[dict[str, Any]], bool]:
-    """
-    Single integration hook for Aishwarya's migration scoring & ranking modules.
+    """Run the real migration decision and ranking engine."""
+    result = rank_regions(combined_records)
 
-    Once her backend is available, replace the call to
-    ``_mock_decision_engine_preview`` with her real functions and return
-    ``(ranked_records, False)``.
-    """
-    # TODO(integration): Import and call Aishwarya's migration_score &
-    # recommendations modules here once their exact signatures are agreed.
-    return _mock_decision_engine_preview(combined_records), True
+    ranked_records = []
+    for record in result["ranked_regions"]:
+        item = dict(record)
+        item["recommendation"] = item.get("explanation", "")
+        ranked_records.append(item)
 
+    if result.get("invalid_records"):
+        st.warning(
+            f"{len(result['invalid_records'])} region(s) were excluded "
+            "because required scoring data was missing or invalid."
+        )
+        with st.expander("View excluded regions"):
+            st.json(result["invalid_records"])
+
+    st.caption(result.get("disclaimer", ""))
+
+    return ranked_records, False
 
 # ---------------------------------------------------------------------------
 # Sidebar Controls
@@ -321,7 +244,7 @@ def run_decision_engine(
 def _render_sidebar(all_regions: Sequence[dict[str, Any]]) -> dict[str, Any]:
     """Render sidebar navigation, region selectors, and threshold controls."""
     with st.sidebar:
-        st.markdown("## 🐝 HiveWindow")
+        st.markdown("## ðŸ HiveWindow")
         st.caption("Smart Migration Planning for Beekeepers")
         st.divider()
 
@@ -367,14 +290,14 @@ def _render_sidebar(all_regions: Sequence[dict[str, Any]]) -> dict[str, Any]:
                 "Rule-based heuristic settings (not scientifically validated)."
             )
             min_temp = st.number_input(
-                "Min suitable temp (°C)",
+                "Min suitable temp (Â°C)",
                 min_value=0.0,
                 max_value=35.0,
                 value=float(DEFAULT_THRESHOLDS.min_temp_c),
                 step=0.5,
             )
             max_temp = st.number_input(
-                "Max suitable temp (°C)",
+                "Max suitable temp (Â°C)",
                 min_value=min_temp + 1.0,
                 max_value=50.0,
                 value=max(float(DEFAULT_THRESHOLDS.max_temp_c), min_temp + 1.0),
@@ -410,7 +333,7 @@ def _render_sidebar(all_regions: Sequence[dict[str, Any]]) -> dict[str, Any]:
                     ),
                 )
                 if start_hr >= end_hr:
-                    st.warning("Start hour must be earlier than end hour. Using 06:00–18:00.")
+                    st.warning("Start hour must be earlier than end hour. Using 06:00â€“18:00.")
                     start_hr, end_hr = 6, 18
             else:
                 start_hr = DEFAULT_THRESHOLDS.daylight_start_hour
@@ -427,7 +350,7 @@ def _render_sidebar(all_regions: Sequence[dict[str, Any]]) -> dict[str, Any]:
         )
 
         st.divider()
-        if st.button("🔄 Refresh Live Weather", width="stretch"):
+        if st.button("ðŸ”„ Refresh Live Weather", width="stretch"):
             _fetch_weather_cached_success_only.clear()
             st.toast("Weather cache cleared. Fetching latest Open-Meteo data.")
 
@@ -435,7 +358,7 @@ def _render_sidebar(all_regions: Sequence[dict[str, Any]]) -> dict[str, Any]:
             f"**Data sources:**\n"
             f"- Weather: Live ({WEATHER_API_SOURCE})\n"
             f"- Bloom / Distance: Sample (`regions.json`)\n"
-            f"- Overall Ranking: Mock preview adapter\n"
+            f"- Overall Ranking: Integrated rule-based decision engine\n"
             f"- Cache TTL: {WEATHER_CACHE_TTL_SECONDS // 60} min"
         )
 
@@ -464,7 +387,7 @@ def _render_methodology_page(thresholds: ForagingThresholds) -> None:
         st.markdown(
             f"""
             - **Source:** {WEATHER_API_SOURCE} (no API key required)
-            - **Retrieved variables:** `temperature_2m` (°C), `precipitation` (mm),
+            - **Retrieved variables:** `temperature_2m` (Â°C), `precipitation` (mm),
               `wind_speed_10m` (km/h), and local hourly timestamps (`Asia/Kolkata`)
             - **Resilience:** Validates coordinates, catches timeouts, connection failures,
               HTTP errors, invalid JSON, and malformed schemas. Never replaces failed API
@@ -479,12 +402,12 @@ def _render_methodology_page(thresholds: ForagingThresholds) -> None:
         st.markdown(
             f"""
             - **Active thresholds:**
-              - Temperature: `{thresholds.min_temp_c:.1f}°C` to `{thresholds.max_temp_c:.1f}°C`
-              - Precipitation: `≤ {thresholds.max_precipitation_mm:.1f} mm/h`
-              - Wind speed: `≤ {thresholds.max_wind_speed_kmh:.1f} km/h`
+              - Temperature: `{thresholds.min_temp_c:.1f}Â°C` to `{thresholds.max_temp_c:.1f}Â°C`
+              - Precipitation: `â‰¤ {thresholds.max_precipitation_mm:.1f} mm/h`
+              - Wind speed: `â‰¤ {thresholds.max_wind_speed_kmh:.1f} km/h`
               - Daylight filter: `{thresholds.restrict_to_daylight}`
-                (`{thresholds.daylight_start_hour:02d}:00–{thresholds.daylight_end_hour:02d}:00`)
-            - **Formula:** `weather_score = (suitable_hours / evaluable_hours) × 100`
+                (`{thresholds.daylight_start_hour:02d}:00â€“{thresholds.daylight_end_hour:02d}:00`)
+            - **Formula:** `weather_score = (suitable_hours / evaluable_hours) Ã— 100`
             - **Missing data rule:** Hours missing any required variable are marked
               unavailable and **never** counted as suitable hours.
             """
@@ -517,8 +440,8 @@ def _render_methodology_page(thresholds: ForagingThresholds) -> None:
         | `backend/foraging.py` | You | Active rule-based calculator |
         | `app.py`, `components/*.py` | You | Active Streamlit frontend |
         | `backend/bloom.py` | Aishwarya | Sample values from `data/regions.json` |
-        | `backend/migration_score.py` | Aishwarya | Mock preview hook in `app.py` |
-        | `backend/recommendations.py` | Aishwarya | Mock preview hook in `app.py` |
+        | `backend/migration_score.py` | Aishwarya | Weighted scoring module |
+        | `backend/recommendations.py` | Aishwarya | Integrated ranking and recommendations |
         | `aws/lambda_function.py` | Sathwika | Pending deployment integration |
         """
     )
@@ -590,8 +513,12 @@ def main() -> None:
                 }
             )
 
-    # Step 3: Pass combined records to decision engine (mock preview hook for now)
+    # Step 3: Pass combined records to the integrated decision engine
     ranked_records, is_mock_scoring = run_decision_engine(combined_records)
+    if not ranked_records:
+        st.error("No regions could be ranked. Required scoring data may be unavailable.")
+        st.info("Check the weather API results and the excluded-region details above.")
+        return
 
     # Build quick lookup by region name
     ranked_by_name = {r["region"]: r for r in ranked_records}
