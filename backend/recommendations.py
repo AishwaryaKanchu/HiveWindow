@@ -241,28 +241,26 @@ def evaluate_region(
 
     label = _suitability_label(score_result["total_score"])
 
-    enriched: dict[str, Any] = {
-        "region": region_name.strip(),
-        "latitude": latitude,
-        "longitude": longitude,
-        "bloom_score": score_result["bloom_score"],
-        "weather_score": score_result["weather_score"],
-        "foraging_hours": foraging_hours,
-        "distance_km": distance_km,
-        "distance_score": score_result["distance_score"],
-        "data_status": status_str,
-        "total_score": score_result["total_score"],
-        "suitability_label": label,
-        "weighted_contributions": score_result["weighted_contributions"],
-        "weights": score_result["weights"],
-        "bloom_input_type": bloom_info["input_type"],
-        "bloom_note": bloom_info["note"],
-    }
-
-    if "ndvi" in record:
-        enriched["ndvi"] = record["ndvi"]
-    if "data_note" in record:
-        enriched["data_note"] = record["data_note"]
+    enriched: dict[str, Any] = dict(record)
+    enriched.update(
+        {
+            "region": region_name.strip(),
+            "latitude": latitude,
+            "longitude": longitude,
+            "bloom_score": score_result["bloom_score"],
+            "weather_score": score_result["weather_score"],
+            "foraging_hours": foraging_hours,
+            "distance_km": distance_km,
+            "distance_score": score_result["distance_score"],
+            "data_status": status_str,
+            "total_score": score_result["total_score"],
+            "suitability_label": label,
+            "weighted_contributions": score_result["weighted_contributions"],
+            "weights": score_result["weights"],
+            "bloom_input_type": bloom_info["input_type"],
+            "bloom_note": bloom_info["note"],
+        }
+    )
 
     enriched["explanation"] = generate_explanation(enriched)
     return enriched

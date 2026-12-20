@@ -325,6 +325,29 @@ class TestRecommendations(unittest.TestCase):
         # (0.5*50) + (0.35*60) + (0.15*80) = 25 + 21 + 12 = 58.0
         self.assertEqual(evaluated["total_score"], 58.0)
 
+    def test_evaluate_region_preserves_additional_metadata(self) -> None:
+        record = {
+            "region": "Alwar",
+            "state": "Rajasthan",
+            "latitude": 27.553,
+            "longitude": 76.6346,
+            "bloom_score": 80,
+            "weather_score": 90,
+            "distance_km": 150,  # distance_score = 70.0
+            "data_status": "demo",
+            "data_notes": "Sample metadata retained for UI display.",
+            "source": "demo-fixture",
+        }
+
+        evaluated = evaluate_region(record)
+        self.assertEqual(evaluated["state"], "Rajasthan")
+        self.assertEqual(
+            evaluated["data_notes"], "Sample metadata retained for UI display."
+        )
+        self.assertEqual(evaluated["source"], "demo-fixture")
+        # (0.50 * 80) + (0.35 * 90) + (0.15 * 70) = 40.0 + 31.5 + 10.5 = 82.0
+        self.assertEqual(evaluated["total_score"], 82.0)
+
     def test_non_collection_input_raises(self) -> None:
         for invalid in ["regions", {"region": "A"}, 123]:
             with self.subTest(invalid=invalid):
