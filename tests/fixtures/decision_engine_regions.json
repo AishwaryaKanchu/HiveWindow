@@ -1,0 +1,80 @@
+[
+  {
+    "region": "Alwar (Demo)",
+    "latitude": 27.55,
+    "longitude": 76.63,
+    "bloom_score": 80,
+    "ndvi": 0.66,
+    "bloom_input_type": "demo_normalized_score",
+    "weather_score": 90,
+    "foraging_hours": 7.0,
+    "distance_km": 150,
+    "data_status": "demo",
+    "data_note": "SAMPLE DATA ONLY - illustrative demo values, not real satellite or weather observations."
+  },
+  {
+    "region": "Hisar (Demo)",
+    "latitude": 29.15,
+    "longitude": 75.72,
+    "bloom_score": 90,
+    "ndvi": 0.73,
+    "bloom_input_type": "demo_normalized_score",
+    "weather_score": 70,
+    "foraging_hours": 5.5,
+    "distance_km": 200,
+    "data_status": "demo",
+    "data_note": "SAMPLE DATA ONLY - illustrative demo values, not real satellite or weather observations."
+  },
+  {
+    "region": "Karnal (Demo)",
+    "latitude": 29.69,
+    "longitude": 76.99,
+    "bloom_score": 70,
+    "ndvi": 0.59,
+    "bloom_input_type": "demo_normalized_score",
+    "weather_score": 80,
+    "foraging_hours": 6.5,
+    "distance_km": 100,
+    "data_status": "demo",
+    "data_note": "SAMPLE DATA ONLY - illustrative demo values, not real satellite or weather observations."
+  },
+  {
+    "region": "Bharatpur (Demo)",
+    "latitude": 27.22,
+    "longitude": 77.49,
+    "bloom_score": 80,
+    "ndvi": 0.66,
+    "bloom_input_type": "demo_normalized_score",
+    "weather_score": 70,
+    "foraging_hours": 5.5,
+    "distance_km": 150,
+    "data_status": "demo",
+    "data_note": "SAMPLE DATA ONLY - illustrative demo values, not real satellite or weather observations."
+  },
+  {
+    "region": "Mathura (Demo)",
+    "latitude": 27.49,
+    "longitude": 77.67,
+    "bloom_score": 60,
+    "ndvi": 0.52,
+    "bloom_input_type": "demo_normalized_score",
+    "weather_score": 70,
+    "foraging_hours": 6.0,
+    "distance_km": 150,
+    "data_status": "demo",
+    "data_note": "SAMPLE DATA ONLY - illustrative demo values, not real satellite or weather observations."
+  },
+  {
+    "region": "Bikaner (Demo)",
+    "latitude": 28.02,
+    "longitude": 73.31,
+    "bloom_score": 30,
+    "ndvi": 0.31,
+    "bloom_input_type": "demo_normalized_score",
+    "weather_score": 40,
+    "foraging_hours": 3.0,
+    "distance_km": 425,
+    "data_status": "demo",
+    "data_note": "SAMPLE DATA ONLY - illustrative demo values, not real satellite or weather observations."
+  }
+]

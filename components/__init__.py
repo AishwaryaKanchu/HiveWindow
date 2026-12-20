@@ -1,0 +1,1 @@
+"""HiveWindow frontend components package."""
