@@ -6,6 +6,7 @@
     "longitude": 77.5030,
     "bloom_score": 88,
     "distance_km": 185,
+    "data_status": "demo",
     "data_notes": "Sample bloom and distance values pending team dataset integration (reference origin: Delhi NCR)."
   },
   {
@@ -15,6 +16,7 @@
     "longitude": 76.6346,
     "bloom_score": 84,
     "distance_km": 165,
+    "data_status": "demo",
     "data_notes": "Sample bloom and distance values pending team dataset integration (reference origin: Delhi NCR)."
   },
   {
@@ -24,6 +26,7 @@
     "longitude": 75.7217,
     "bloom_score": 79,
     "distance_km": 170,
+    "data_status": "demo",
     "data_notes": "Sample bloom and distance values pending team dataset integration (reference origin: Delhi NCR)."
   },
   {
@@ -33,6 +36,7 @@
     "longitude": 76.9905,
     "bloom_score": 73,
     "distance_km": 130,
+    "data_status": "demo",
     "data_notes": "Sample bloom and distance values pending team dataset integration (reference origin: Delhi NCR)."
   },
   {
@@ -42,6 +46,7 @@
     "longitude": 77.6737,
     "bloom_score": 81,
     "distance_km": 160,
+    "data_status": "demo",
     "data_notes": "Sample bloom and distance values pending team dataset integration (reference origin: Delhi NCR)."
   },
   {
@@ -51,6 +56,17 @@
     "longitude": 74.9455,
     "bloom_score": 76,
     "distance_km": 310,
+    "data_status": "demo",
     "data_notes": "Sample bloom and distance values pending team dataset integration (reference origin: Delhi NCR)."
+  },
+  {
+    "region": "Bikaner",
+    "state": "Rajasthan",
+    "latitude": 28.02,
+    "longitude": 73.31,
+    "bloom_score": 30,
+    "distance_km": 425,
+    "data_status": "demo",
+    "data_notes": "Illustrative demo values, not real satellite observations."
   }
 ]
